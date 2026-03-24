@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    
+    <style>
+      body { margin: 0; overflow: hidden; background-color: #000; font-family: 'Segoe UI', sans-serif; }
+
+      /* The Premium Loading Overlay */
+      #loading-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: black; z-index: 999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        transition: opacity 1.5s ease-in-out;
+      }
+
+      .logo-container {
+        position: relative; width: 200px; height: 200px;
+        display: flex; align-items: center; justify-content: center;
+      }
+
+      .logo {
+        position: absolute; width: 100%; opacity: 0;
+        transition: opacity 1s ease-in-out;
+      }
+
+      /* Animated Scanning Border */
+      #scan-guide {
+        position: absolute; top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 80vw; height: 50vh;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        display: none; z-index: 10;
+        box-shadow: 0 0 20px rgba(255,255,255,0.1);
+      }
+
+      .active { opacity: 1 !important; }
+      .hidden { opacity: 0 !important; pointer-events: none; }
+    </style>
+  </head>
+  
+  <body>
+    <div id="loading-overlay">
+      <div class="logo-container">
+        <img id="personal-logo" class="logo" src="your_logo.png" alt="Developer Logo">
+        <img id="farewell-logo" class="logo" src="farewell_logo.png" alt="Farewell Logo">
+      </div>
+      <p id="loading-text" style="color: white; margin-top: 20px; letter-spacing: 2px; font-size: 12px; text-transform: uppercase;">Initializing AR...</p>
+    </div>
+
+    <div id="scan-guide"></div>
+
+    <a-scene 
+      mindar-image="imageTargetSrc: ./targets.mind; filterMinCF:0.0001; filterBeta: 0.001; warmupTolerance: 5; missTolerance: 5;" 
+      color-space="sRGB" 
+      renderer="colorManagement: true, physicallyCorrectLights" 
+      vr-mode-ui="enabled: false" 
+      device-orientation-permission-ui="enabled: false">
+      
+      <a-assets>
+        <video id="farewellVideo" src="farewell_video.mp4" preload="auto" loop="true" crossorigin="anonymous" playsinline muted></video>
+      </a-assets>
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      <a-entity mindar-image-target="targetIndex: 0" id="cardTarget">
+        <a-video src="#farewellVideo" width="1.65" height="0.95" position="0 0 0"></a-video>
+      </a-entity>
+    </a-scene>
+
+    <script>
+      const overlay = document.querySelector("#loading-overlay");
+      const pLogo = document.querySelector("#personal-logo");
+      const fLogo = document.querySelector("#farewell-logo");
+      const statusText = document.querySelector("#loading-text");
+      const scanGuide = document.querySelector("#scan-guide");
+      const video = document.querySelector("#farewellVideo");
+
+      // 1. Start the Logo Sequence
+      window.addEventListener('load', () => {
+        // Show Personal Logo
+        setTimeout(() => {
+          pLogo.classList.add('active');
+          statusText.innerText = "Designed by ASWIN TR";
+        }, 500);
+
+        // Transition to Farewell Logo
+        setTimeout(() => {
+          pLogo.classList.remove('active');
+          fLogo.classList.add('active');
+          statusText.innerText = "Farewell 2026";
+        }, 2500);
+
+        // Final Reveal
+        setTimeout(() => {
+          overlay.classList.add('hidden');
+          scanGuide.style.display = "block";
+        }, 4500);
+      });
+
+      // 2. AR Logic: Auto-play on Scan
+      const targetEl = document.querySelector("#cardTarget");
+      
+      targetEl.addEventListener("targetFound", () => {
+        video.play();
+        scanGuide.classList.add('hidden'); // Hide guide when card is found
+      });
+
+      targetEl.addEventListener("targetLost", () => {
+        video.pause();
+        scanGuide.classList.remove('hidden'); // Show guide if card is lost
+      });
+
+      // Tap to unmute (Required for premium sound experience)
+      window.addEventListener('click', () => {
+        video.muted = false;
+      });
+    </script>
+  </body>
+</html>
